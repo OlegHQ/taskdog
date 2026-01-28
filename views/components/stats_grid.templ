@@ -1,0 +1,39 @@
+package components
+
+import (
+	"fmt"
+	"github.com/oleghq/taskdog/internal/models"
+)
+
+type StatsData struct {
+	TasksByStatus map[string][]*models.Task
+}
+
+func countTasks(tasks []*models.Task) int {
+	return len(tasks)
+}
+
+templ StatsGrid(data StatsData) {
+	<div class="stats-grid">
+		<div class="stat-card">
+			<div class="stat-value stat-value-gray">{ fmt.Sprint(countTasks(data.TasksByStatus[models.StatusBacklog])) }</div>
+			<div class="stat-label">Backlog</div>
+		</div>
+		<div class="stat-card">
+			<div class="stat-value stat-value-blue">{ fmt.Sprint(countTasks(data.TasksByStatus[models.StatusToday])) }</div>
+			<div class="stat-label">Today</div>
+		</div>
+		<div class="stat-card">
+			<div class="stat-value stat-value-yellow">{ fmt.Sprint(countTasks(data.TasksByStatus[models.StatusInProgress])) }</div>
+			<div class="stat-label">In Progress</div>
+		</div>
+		<div class="stat-card">
+			<div class="stat-value stat-value-purple">{ fmt.Sprint(countTasks(data.TasksByStatus[models.StatusDeferred])) }</div>
+			<div class="stat-label">Deferred</div>
+		</div>
+		<div class="stat-card">
+			<div class="stat-value stat-value-green">{ fmt.Sprint(countTasks(data.TasksByStatus[models.StatusDone])) }</div>
+			<div class="stat-label">Done</div>
+		</div>
+	</div>
+}

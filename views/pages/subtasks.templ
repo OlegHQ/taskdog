@@ -1,0 +1,108 @@
+package pages
+
+import (
+	"fmt"
+	"github.com/oleghq/taskdog/internal/models"
+	"github.com/oleghq/taskdog/views/layouts"
+	"github.com/oleghq/taskdog/views/components"
+)
+
+type SubtasksData struct {
+	ParentTask    *models.Task
+	Subtasks      map[string][]*models.Task
+	Breadcrumbs   []Breadcrumb
+}
+
+type Breadcrumb struct {
+	Title string
+	Href  string
+}
+
+func subtaskStageClass(status string) string {
+	return "stage-column stage-" + status
+}
+
+templ SubtasksPage(data SubtasksData) {
+	@layouts.Base(data.ParentTask.Title + " - Subtasks") {
+		@BreadcrumbNav(data.Breadcrumbs)
+		
+		<div class="board-header">
+			<hgroup>
+				<h1>{ data.ParentTask.Title }</h1>
+				if data.ParentTask.Description != "" {
+					<p>{ data.ParentTask.Description }</p>
+				}
+			</hgroup>
+			<div class="task-card-meta">
+				@components.PriorityBadge(data.ParentTask.Priority)
+				if data.ParentTask.Category != "" {
+					@components.CategoryBadge(data.ParentTask.Category)
+				}
+			</div>
+		</div>
+
+		<div class="pipeline-board">
+			for _, status := range models.AllStatuses() {
+				@SubtaskColumn(data.ParentTask.ID.Hex(), status, data.Subtasks[status])
+			}
+		</div>
+
+		@TaskModal()
+	}
+}
+
+templ BreadcrumbNav(breadcrumbs []Breadcrumb) {
+	<nav aria-label="breadcrumb">
+		<ul>
+			<li><a href="/">Board</a></li>
+			for _, bc := range breadcrumbs {
+				<li><a href={ templ.SafeURL(bc.Href) }>{ bc.Title }</a></li>
+			}
+		</ul>
+	</nav>
+}
+
+templ SubtaskColumn(parentID, status string, tasks []*models.Task) {
+	<div class={ subtaskStageClass(status) } data-status={ status }>
+		<div class="stage-header">
+			<h3>{ components.StatusTitle(status) }</h3>
+			<span class="stage-count">{ lenStr(tasks) }</span>
+		</div>
+		<div class="stage-items" data-status={ status }>
+			if len(tasks) == 0 {
+				<div class="empty-state">No subtasks</div>
+			} else {
+				for _, task := range tasks {
+					@components.TaskCard(task)
+				}
+			}
+		</div>
+		if status != models.StatusDone {
+			@SubtaskQuickAddForm(parentID, status)
+		}
+	</div>
+}
+
+templ SubtaskQuickAddForm(parentID, status string) {
+	<form
+		class="quick-add-form"
+		hx-post="/api/tasks"
+		hx-target="previous .stage-items"
+		hx-swap="beforeend"
+		_="on htmx:afterRequest if event.detail.successful then me.reset() then remove .empty-state from previous .stage-items"
+	>
+		<input type="hidden" name="status" value={ status }/>
+		<input type="hidden" name="parentId" value={ parentID }/>
+		<input
+			type="text"
+			name="title"
+			placeholder="Add subtask..."
+			required
+			autocomplete="off"
+		/>
+	</form>
+}
+
+func lenStr(tasks []*models.Task) string {
+	return fmt.Sprint(len(tasks))
+}

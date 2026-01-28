@@ -1,0 +1,300 @@
+package layouts
+
+templ Base(title string) {
+	<!DOCTYPE html>
+	<html lang="en" data-theme="light">
+	<head>
+		<meta charset="UTF-8"/>
+		<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+		<title>{ title } | TaskDog</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com"/>
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+		<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css"/>
+		<link rel="stylesheet" href="/static/css/custom.css"/>
+		<script>
+			// Apply sidebar state immediately to prevent flash
+			(function() {
+				if (localStorage.getItem('sidebarCollapsed') === 'true') {
+					document.documentElement.classList.add('sidebar-start-collapsed');
+				}
+			})();
+		</script>
+		<style>
+			/* Hide sidebar transition on initial load */
+			.sidebar-start-collapsed .priorities-sidebar {
+				width: 0 !important;
+				min-width: 0 !important;
+				border: none !important;
+				overflow: hidden !important;
+				opacity: 0 !important;
+				transition: none !important;
+			}
+		</style>
+	</head>
+	<body>
+		<nav class="nav-terminal">
+			<div class="container">
+				@Nav()
+			</div>
+		</nav>
+		<main class="main-full">
+			{ children... }
+		</main>
+		<script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.8/dist/htmx.min.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+		<script src="https://unpkg.com/hyperscript.org@0.9.13"></script>
+		<script src="https://cdn.jsdelivr.net/npm/marked@15.0.4/marked.min.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+		@Scripts()
+	</body>
+	</html>
+}
+
+templ Nav() {
+	<div class="nav-container">
+		<a href="/" class="nav-logo"><strong>TASKDOG</strong></a>
+		<ul class="nav-links">
+			<li><a href="/">Board</a></li>
+			<li><a href="/archive">Archive</a></li>
+			<li>
+				<button
+					class="btn-outline"
+					hx-post="/api/board/replan"
+					hx-confirm="Archive completed tasks and start fresh?"
+					hx-swap="none"
+					_="on htmx:afterRequest window.location.reload()"
+				>
+					Replan
+				</button>
+			</li>
+			<li>
+				<button
+					class="btn-outline"
+					hx-get="/fragments/board/export-preview"
+					hx-target="#export-modal-content"
+					hx-swap="innerHTML"
+					_="on click send openModal to #export-modal"
+				>
+					Export
+				</button>
+			</li>
+			<li><a href="/org">Organization</a></li>
+			<li>
+				<form method="POST" action="/logout" style="margin: 0;">
+					<button type="submit" class="btn-outline">Logout</button>
+				</form>
+			</li>
+		</ul>
+	</div>
+}
+
+templ Scripts() {
+	<script>
+		// Initialize all components on page load
+		document.addEventListener('DOMContentLoaded', function() {
+			restoreBoardScroll();
+			initSortable();
+			initMarkdownPreview();
+			initSidebarState();
+		});
+
+		// Re-initialize after HTMX swaps (modal content, etc.)
+		document.body.addEventListener('htmx:afterSwap', function() {
+			initSortable();
+			initMarkdownPreview();
+			restoreBoardScroll();
+		});
+
+		// Listen for refreshBoard event (triggered by task edit/delete/archive)
+		document.body.addEventListener('refreshBoard', function() {
+			const target = document.querySelector('.board-content');
+			if (!target) {
+				window.location.reload();
+				return;
+			}
+
+			saveBoardScroll();
+			const url = window.location.pathname + window.location.search;
+			htmx.ajax('GET', url, {target: target, swap: 'outerHTML'});
+		});
+
+		function saveBoardScroll() {
+			const boardKanban = document.querySelector('.board-kanban');
+			const boardContent = document.querySelector('.board-content');
+
+			// Prefer the kanban scroller (header stays put).
+			const scroller = boardKanban || boardContent;
+			const snapshot = {
+				target: boardKanban ? 'board-kanban' : (boardContent ? 'board-content' : 'window'),
+				top: scroller ? scroller.scrollTop : window.scrollY,
+			};
+
+			try {
+				sessionStorage.setItem('boardScroll', JSON.stringify(snapshot));
+			} catch (_) {
+				// ignore
+			}
+		}
+
+		function restoreBoardScroll() {
+			let snapshotRaw = null;
+			try {
+				snapshotRaw = sessionStorage.getItem('boardScroll');
+				sessionStorage.removeItem('boardScroll');
+			} catch (_) {
+				return;
+			}
+			if (!snapshotRaw) return;
+
+			let snapshot = null;
+			try {
+				snapshot = JSON.parse(snapshotRaw);
+			} catch (_) {
+				return;
+			}
+
+			const top = Number(snapshot.top);
+			if (!Number.isFinite(top)) return;
+
+			const boardKanban = document.querySelector('.board-kanban');
+			const boardContent = document.querySelector('.board-content');
+
+			const apply = function() {
+				if (snapshot.target === 'board-kanban' && boardKanban) {
+					boardKanban.scrollTop = top;
+					return;
+				}
+				if (snapshot.target === 'board-content' && boardContent) {
+					boardContent.scrollTop = top;
+					return;
+				}
+				// Fallback for non-board pages.
+				window.scrollTo(0, top);
+			};
+
+			// Wait for layout to settle before restoring.
+			requestAnimationFrame(function() {
+				requestAnimationFrame(apply);
+			});
+		}
+
+		// Initialize Sortable on all kanban columns
+		function initSortable() {
+			document.querySelectorAll('.stage-items').forEach(function(el) {
+				if (el.sortableInstance) return; // Already initialized
+				
+				el.sortableInstance = new Sortable(el, {
+					group: 'tasks',
+					animation: 150,
+					ghostClass: 'sortable-ghost',
+					chosenClass: 'sortable-chosen',
+						onEnd: function(evt) {
+							const taskId = evt.item.dataset.taskId;
+							const newStatus = evt.to.dataset.status;
+							const newGroupId = evt.to.dataset.groupId;
+							
+							if (!taskId || !newStatus) return;
+
+							const body = {status: newStatus};
+							if (newGroupId !== undefined) {
+								body.groupId = newGroupId;
+							}
+
+							fetch('/api/tasks/' + taskId, {
+								method: 'PUT',
+								headers: {'Content-Type': 'application/json'},
+								body: JSON.stringify(body)
+							}).then(function(response) {
+								if (response.ok) {
+									// Trigger board refresh to update stats
+									document.body.dispatchEvent(new CustomEvent('refreshBoard'));
+								}
+							});
+						}
+				});
+			});
+		}
+
+		// Render markdown content in all .markdown-preview elements
+		function initMarkdownPreview() {
+			document.querySelectorAll('.markdown-preview[data-content]').forEach(function(el) {
+				const content = el.dataset.content;
+				if (content && typeof marked !== 'undefined') {
+					// Configure marked for basic rendering
+					marked.setOptions({
+						breaks: true,
+						gfm: true
+					});
+					// Render and sanitize
+					const html = marked.parse(content);
+					el.innerHTML = typeof DOMPurify !== 'undefined' 
+						? DOMPurify.sanitize(html) 
+						: html;
+				}
+			});
+		}
+
+		// Sidebar: restore state + bind toggles
+		function initSidebarState() {
+			const sidebar = document.getElementById('priorities-sidebar');
+			if (!sidebar) return;
+
+			sidebar.classList.toggle(
+				'collapsed',
+				localStorage.getItem('sidebarCollapsed') === 'true',
+			);
+
+			document.documentElement.classList.remove('sidebar-start-collapsed');
+		}
+
+		document.addEventListener('click', function(evt) {
+			const toggle = evt.target.closest('.js-sidebar-toggle');
+			if (!toggle) return;
+
+			const sidebar = document.getElementById('priorities-sidebar');
+			if (!sidebar) return;
+
+			evt.preventDefault();
+			sidebar.classList.toggle('collapsed');
+			localStorage.setItem('sidebarCollapsed', sidebar.classList.contains('collapsed') ? 'true' : 'false');
+		});
+
+		// Group collapse: restore state on load
+		function initGroupCollapseState() {
+			document.querySelectorAll('.swimlane[data-group-id]').forEach(function(swimlane) {
+				const groupId = swimlane.dataset.groupId;
+				const key = 'groupCollapsed:' + groupId;
+				if (localStorage.getItem(key) === 'true') {
+					swimlane.classList.add('collapsed');
+				}
+			});
+		}
+
+		// Group collapse: toggle on click
+		document.addEventListener('click', function(evt) {
+			const toggle = evt.target.closest('.js-group-collapse');
+			if (!toggle) return;
+
+			const swimlane = toggle.closest('.swimlane');
+			if (!swimlane) return;
+
+			evt.preventDefault();
+			swimlane.classList.toggle('collapsed');
+
+			const groupId = swimlane.dataset.groupId;
+			const key = 'groupCollapsed:' + groupId;
+			localStorage.setItem(key, swimlane.classList.contains('collapsed') ? 'true' : 'false');
+		});
+
+		// Call on load
+		document.addEventListener('DOMContentLoaded', function() {
+			initGroupCollapseState();
+		});
+
+		// Re-init after HTMX swaps
+		document.body.addEventListener('htmx:afterSwap', function() {
+			initGroupCollapseState();
+		});
+	</script>
+}

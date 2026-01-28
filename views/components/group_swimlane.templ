@@ -1,0 +1,114 @@
+package components
+
+import (
+	"fmt"
+	"github.com/oleghq/taskdog/internal/models"
+)
+
+templ GroupSwimlane(group *models.GroupWithProgress, tasks []*models.Task) {
+	<div class="swimlane" data-group-id={ group.ID.Hex() }>
+		<div class="swimlane-header">
+			<div class="swimlane-header-left">
+				<button
+					type="button"
+					class="btn-icon js-group-collapse"
+					title="Toggle group"
+				>
+					<svg class="collapse-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<polyline points="6 9 12 15 18 9"></polyline>
+					</svg>
+				</button>
+				<h4>
+					if group.Color != "" {
+						<span style={ "color: " + group.Color }>&#9679;</span>
+					}
+					{ group.Title }
+				</h4>
+			</div>
+			<div class="swimlane-header-right">
+				<span class="swimlane-progress">
+					{ fmt.Sprintf("%d/%d completed", group.CompletedTasks, group.TotalTasks) }
+					if group.IsComplete() {
+						<span title="All tasks complete!">&#10003;</span>
+					}
+				</span>
+				<button
+					type="button"
+					class="btn-icon btn-danger"
+					title="Delete group"
+					hx-delete={ fmt.Sprintf("/api/groups/%s", group.ID.Hex()) }
+					hx-confirm={ fmt.Sprintf("Delete group '%s' and all its tasks?", group.Title) }
+					hx-swap="none"
+					_="on htmx:afterRequest trigger refreshBoard on body"
+				>
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<polyline points="3 6 5 6 21 6"></polyline>
+						<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+					</svg>
+				</button>
+			</div>
+		</div>
+		<div class="swimlane-content">
+			<div class="pipeline-board">
+				for _, status := range models.AllStatuses() {
+					@SwimlaneColumn(group.ID.Hex(), status, filterTasksByStatus(tasks, status))
+				}
+			</div>
+		</div>
+	</div>
+}
+
+
+func filterTasksByStatus(tasks []*models.Task, status string) []*models.Task {
+	var filtered []*models.Task
+	for _, t := range tasks {
+		if t.Status == status {
+			filtered = append(filtered, t)
+		}
+	}
+	return filtered
+}
+
+templ SwimlaneColumn(groupID string, status string, tasks []*models.Task) {
+	<div class={ stageClass(status) } data-status={ status }>
+		<div class="stage-header">
+			<h3>{ StatusTitle(status) }</h3>
+			<span class="stage-count">{ fmt.Sprint(len(tasks)) }</span>
+		</div>
+		<div class="stage-items" data-status={ status } data-group-id={ groupID }>
+			for _, task := range tasks {
+				@TaskCardCompact(task)
+			}
+		</div>
+		if status != models.StatusDone {
+			@QuickAddFormWithGroup(status, groupID)
+		}
+	</div>
+}
+
+
+templ UngroupedSwimlane(tasks []*models.Task) {
+	<div class="swimlane" data-group-id="">
+		<div class="swimlane-header">
+			<div class="swimlane-header-left">
+				<button
+					type="button"
+					class="btn-icon js-group-collapse"
+					title="Toggle group"
+				>
+					<svg class="collapse-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<polyline points="6 9 12 15 18 9"></polyline>
+					</svg>
+				</button>
+				<h4>Ungrouped Tasks</h4>
+			</div>
+		</div>
+		<div class="swimlane-content">
+			<div class="pipeline-board">
+				for _, status := range models.AllStatuses() {
+					@SwimlaneColumn("", status, filterTasksByStatus(tasks, status))
+				}
+			</div>
+		</div>
+	</div>
+}

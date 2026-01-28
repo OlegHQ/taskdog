@@ -1,0 +1,103 @@
+package pages
+
+import (
+	"fmt"
+	"github.com/oleghq/taskdog/internal/models"
+	"github.com/oleghq/taskdog/views/layouts"
+)
+
+type OrgPageData struct {
+	Org      *models.Org
+	APIKeys  []*models.APIKey
+	NewToken string // Only set after creating a new key
+}
+
+templ OrgPage(data OrgPageData) {
+	@layouts.Base("Organization") {
+		<div class="container" style="max-width: 800px; margin: 2rem auto;">
+			<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+				<hgroup>
+					<h1>Organization</h1>
+					<p>{ data.Org.Name } ({ data.Org.Slug })</p>
+				</hgroup>
+				<form method="POST" action="/logout" style="margin: 0;">
+					<button type="submit" class="outline">Logout</button>
+				</form>
+			</div>
+
+			<section>
+				<h2>API Keys</h2>
+				<p>API keys are used to authenticate MCP requests. The token is only shown once when created.</p>
+
+				if data.NewToken != "" {
+					<article style="background: var(--pico-ins-color); color: white; margin-bottom: 1rem;">
+						<header><strong>New API Key Created</strong></header>
+						<p>Copy this token now. It will not be shown again:</p>
+						<code style="word-break: break-all; display: block; padding: 0.5rem; background: rgba(0,0,0,0.2); border-radius: 4px;">{ data.NewToken }</code>
+					</article>
+				}
+
+				<form
+					method="POST"
+					action="/api/org/keys"
+					style="display: flex; gap: 1rem; margin-bottom: 1rem;"
+				>
+					<input type="text" name="label" placeholder="Key label (e.g., Claude Desktop)" required style="flex: 1;"/>
+					<button type="submit">Create Key</button>
+				</form>
+
+				<table>
+					<thead>
+						<tr>
+							<th>Label</th>
+							<th>Created</th>
+							<th>Last Used</th>
+							<th>Status</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody>
+						if len(data.APIKeys) == 0 {
+							<tr>
+								<td colspan="5" style="text-align: center; color: var(--pico-muted-color);">No API keys yet</td>
+							</tr>
+						}
+						for _, key := range data.APIKeys {
+							<tr>
+								<td>{ key.Label }</td>
+								<td>{ key.CreatedAt.Format("2006-01-02 15:04") }</td>
+								<td>
+									if key.LastUsedAt != nil {
+										{ key.LastUsedAt.Format("2006-01-02 15:04") }
+									} else {
+										<span style="color: var(--pico-muted-color);">Never</span>
+									}
+								</td>
+								<td>
+									if key.IsRevoked() {
+										<span style="color: var(--pico-del-color);">Revoked</span>
+									} else {
+										<span style="color: var(--pico-ins-color);">Active</span>
+									}
+								</td>
+								<td>
+									if !key.IsRevoked() {
+										<form method="POST" action={ templ.SafeURL(fmt.Sprintf("/api/org/keys/%s/revoke", key.ID.Hex())) } style="margin: 0;">
+											<button type="submit" class="outline secondary" style="padding: 0.25rem 0.5rem; font-size: 0.875rem;">Revoke</button>
+										</form>
+									}
+								</td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</section>
+
+			<hr/>
+
+			<p style="text-align: center;">
+				<a href="/">Back to Board</a>
+			</p>
+		</div>
+	}
+}

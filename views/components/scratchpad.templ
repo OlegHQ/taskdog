@@ -1,0 +1,39 @@
+package components
+
+import "github.com/oleghq/taskdog/internal/models"
+
+templ Scratchpad(scratchpad *models.Scratchpad) {
+	<div class="scratchpad">
+		<details>
+			<summary>
+				<strong>Priorities & Notes</strong>
+				if scratchpad.UpdatedBy == models.UpdatedByAI {
+					<small>(updated by AI)</small>
+				}
+			</summary>
+			<form
+				hx-put="/api/board/scratchpad"
+				hx-trigger="change delay:500ms, keyup delay:1000ms"
+				hx-swap="none"
+			>
+				<textarea
+					name="content"
+					placeholder="Write priorities, notes, or let AI fill this..."
+					_="on input add .unsaved to me then on htmx:afterRequest remove .unsaved from me"
+				>{ scratchpad.Content }</textarea>
+				<input type="hidden" name="updatedBy" value="user"/>
+			</form>
+		</details>
+	</div>
+}
+
+templ ScratchpadReadonly(content string) {
+	<div class="scratchpad">
+		<details>
+			<summary><strong>Priorities & Notes</strong></summary>
+			<div class="scratchpad-content">
+				{ content }
+			</div>
+		</details>
+	</div>
+}

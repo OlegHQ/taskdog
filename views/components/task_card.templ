@@ -1,0 +1,72 @@
+package components
+
+import (
+	"github.com/oleghq/taskdog/internal/models"
+)
+
+templ TaskCard(task *models.Task) {
+	<div
+		class="task-card"
+		data-task-id={ task.ID.Hex() }
+		hx-get={ "/fragments/tasks/" + task.ID.Hex() + "/edit" }
+		hx-target="#task-modal-content"
+		hx-swap="innerHTML"
+		_="on click send openModal to #task-modal"
+	>
+		<div class="task-card-title">{ task.Title }</div>
+		if task.Description != "" {
+			<div class="task-card-description">{ task.Description }</div>
+		}
+		<div class="task-card-meta">
+			@PriorityBadge(task.Priority)
+			if task.Category != "" {
+				@CategoryBadge(task.Category)
+			}
+			if task.HasSubtasks {
+				<span class="subtask-indicator">
+					<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<path d="M9 18l6-6-6-6"/>
+					</svg>
+					subtasks
+				</span>
+			}
+		</div>
+	</div>
+}
+
+templ PriorityBadge(priority string) {
+	<span class={ "badge", "badge-" + priority }>{ priority }</span>
+}
+
+templ CategoryBadge(category string) {
+	<span class="badge badge-category">{ category }</span>
+}
+
+templ GroupBadge(groupTitle string) {
+	<span class="badge badge-group">{ groupTitle }</span>
+}
+
+templ TaskCardCompact(task *models.Task) {
+	<div
+		class="task-card"
+		data-task-id={ task.ID.Hex() }
+		hx-get={ "/fragments/tasks/" + task.ID.Hex() + "/edit" }
+		hx-target="#task-modal-content"
+		hx-swap="innerHTML"
+		_="on click send openModal to #task-modal"
+	>
+		<div class="task-card-title">
+			if task.Status == models.StatusDone {
+				<del>{ task.Title }</del>
+			} else {
+				{ task.Title }
+			}
+		</div>
+		<div class="task-card-meta">
+			@PriorityBadge(task.Priority)
+			if task.Category != "" {
+				@CategoryBadge(task.Category)
+			}
+		</div>
+	</div>
+}

@@ -1,0 +1,10 @@
+name: taskdog
+description: TaskDog - HTMX Task Management Board with MCP Server
+command: /home/snowbear/projects/taskdog/bin/taskdog
+workdir: /home/snowbear/projects/taskdog
+environment:
+  PORT: "1479"
+  MONGO_URI: "mongodb://oracle-vm:27017"
+  MONGO_DB: "taskdog"
+  TASKDOG_TOOLSETS: "all"
+restart: always

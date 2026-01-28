@@ -1,0 +1,136 @@
+package pages
+
+import (
+	"github.com/oleghq/taskdog/internal/models"
+)
+
+templ TaskEditModal(task *models.Task, groups []*models.Group, categories []*models.Category) {
+	<header>
+		<h3>Edit Task</h3>
+		<form method="dialog">
+			<button type="submit" class="outline">&times;</button>
+		</form>
+	</header>
+	
+	<form
+		hx-put={ "/api/tasks/" + task.ID.Hex() }
+		hx-swap="none"
+		_="on htmx:afterRequest if event.detail.successful call #task-modal.close() then trigger refreshBoard on body"
+	>
+		<label>
+			Title
+			<input type="text" name="title" value={ task.Title } required/>
+		</label>
+
+		<label>
+			Description
+			<textarea name="description" rows="3">{ task.Description }</textarea>
+		</label>
+
+		<div class="grid">
+			<label>
+				Status
+				<select name="status">
+					for _, status := range models.AllStatuses() {
+						<option value={ status } selected?={ task.Status == status }>
+							{ statusLabel(status) }
+						</option>
+					}
+				</select>
+			</label>
+
+			<label>
+				Priority
+				<select name="priority">
+					for _, priority := range models.AllPriorities() {
+						<option value={ priority } selected?={ task.Priority == priority }>
+							{ priority }
+						</option>
+					}
+				</select>
+			</label>
+		</div>
+
+		<div class="grid">
+			<label>
+				Category
+				<input type="text" name="category" value={ task.Category } list="categories" placeholder="e.g., Work, Learning"/>
+				<datalist id="categories">
+					for _, cat := range categories {
+						<option value={ cat.Name }/>
+					}
+				</datalist>
+			</label>
+
+			<label>
+				Group
+				<select name="groupId">
+					<option value="">No group</option>
+					for _, group := range groups {
+						<option value={ group.ID.Hex() } selected?={ task.GroupID != nil && task.GroupID.Hex() == group.ID.Hex() }>
+							{ group.Title }
+						</option>
+					}
+				</select>
+			</label>
+		</div>
+
+		if task.HasSubtasks {
+			<p>
+				<a href={ templ.SafeURL("/tasks/" + task.ID.Hex() + "/subtasks") }>
+					View Subtasks &rarr;
+				</a>
+			</p>
+		}
+
+		<footer class="grid">
+			<form method="dialog">
+				<button type="submit" class="outline">Cancel</button>
+			</form>
+			<button type="submit">Save</button>
+		</footer>
+	</form>
+
+	<hr/>
+	
+	<details>
+		<summary role="button" class="outline secondary">Danger Zone</summary>
+		<div class="grid">
+			<button
+				class="outline"
+				hx-post={ "/api/tasks/" + task.ID.Hex() + "/archive" }
+				hx-swap="none"
+				hx-confirm="Archive this task?"
+				_="on htmx:afterRequest call #task-modal.close() then trigger refreshBoard on body"
+			>
+				Archive
+			</button>
+			<button
+				class="outline contrast"
+				hx-delete={ "/api/tasks/" + task.ID.Hex() }
+				hx-swap="none"
+				hx-confirm="Permanently delete this task?"
+				_="on htmx:afterRequest call #task-modal.close() then trigger refreshBoard on body"
+			>
+				Delete
+			</button>
+		</div>
+	</details>
+}
+
+func statusLabel(status string) string {
+	switch status {
+	case models.StatusBacklog:
+		return "Backlog"
+	case models.StatusToday:
+		return "Today"
+	case models.StatusInProgress:
+		return "In Progress"
+	case models.StatusDeferred:
+		return "Deferred"
+	case models.StatusDone:
+		return "Done"
+	default:
+		return status
+	}
+}

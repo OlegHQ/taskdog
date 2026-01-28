@@ -1,0 +1,95 @@
+package components
+
+import (
+	"fmt"
+	"github.com/oleghq/taskdog/internal/models"
+)
+
+type ColumnData struct {
+	Status string
+	Title  string
+	Tasks  []*models.Task
+}
+
+func StatusTitle(status string) string {
+	switch status {
+	case models.StatusBacklog:
+		return "Backlog"
+	case models.StatusToday:
+		return "Today"
+	case models.StatusInProgress:
+		return "In Progress"
+	case models.StatusDeferred:
+		return "Deferred"
+	case models.StatusDone:
+		return "Done"
+	default:
+		return status
+	}
+}
+
+func stageClass(status string) string {
+	return "stage-column stage-" + status
+}
+
+templ KanbanColumn(data ColumnData) {
+	<div class={ stageClass(data.Status) } data-status={ data.Status }>
+		<div class="stage-header">
+			<h3>{ data.Title }</h3>
+			<span class="stage-count">{ fmt.Sprint(len(data.Tasks)) }</span>
+		</div>
+		<div class="stage-items" data-status={ data.Status }>
+			if len(data.Tasks) == 0 {
+				<div class="empty-state">No tasks</div>
+			} else {
+				for _, task := range data.Tasks {
+					@TaskCard(task)
+				}
+			}
+		</div>
+		if data.Status != models.StatusDone {
+			@QuickAddForm(data.Status)
+		}
+	</div>
+}
+
+templ QuickAddForm(status string) {
+	<form
+		class="quick-add-form"
+		hx-post="/api/tasks"
+		hx-target="previous .stage-items"
+		hx-swap="beforeend"
+		_="on htmx:afterRequest if event.detail.successful then me.reset() then remove .empty-state from previous .stage-items"
+	>
+		<input type="hidden" name="status" value={ status }/>
+		<input
+			type="text"
+			name="title"
+			placeholder="Add task..."
+			required
+			autocomplete="off"
+		/>
+	</form>
+}
+
+templ QuickAddFormWithGroup(status string, groupID string) {
+	<form
+		class="quick-add-form"
+		hx-post="/api/tasks"
+		hx-target="previous .stage-items"
+		hx-swap="beforeend"
+		_="on htmx:afterRequest if event.detail.successful then me.reset() then remove .empty-state from previous .stage-items"
+	>
+		<input type="hidden" name="status" value={ status }/>
+		if groupID != "" {
+			<input type="hidden" name="groupId" value={ groupID }/>
+		}
+		<input
+			type="text"
+			name="title"
+			placeholder="Add task..."
+			required
+			autocomplete="off"
+		/>
+	</form>
+}

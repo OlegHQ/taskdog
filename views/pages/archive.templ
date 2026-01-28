@@ -1,0 +1,85 @@
+package pages
+
+import (
+	"github.com/oleghq/taskdog/internal/models"
+	"github.com/oleghq/taskdog/views/layouts"
+	"github.com/oleghq/taskdog/views/components"
+)
+
+type ArchiveData struct {
+	Tasks     []*models.Task
+	Snapshots []*models.DaySnapshot
+	DayFilter string
+}
+
+templ ArchivePage(data ArchiveData) {
+	@layouts.Base("Archive") {
+		<h1>Archive</h1>
+
+		<div class="archive-grid">
+			<div>
+				<h2>Archived Tasks</h2>
+				if data.DayFilter != "" {
+					<p class="text-sm text-muted">Showing tasks from { data.DayFilter }</p>
+					<a href="/archive" class="text-sm">Show all</a>
+				}
+				
+				if len(data.Tasks) == 0 {
+					<p class="text-muted">No archived tasks.</p>
+				} else {
+					<div class="archive-list">
+						for _, task := range data.Tasks {
+							@ArchivedTaskCard(task)
+						}
+					</div>
+				}
+			</div>
+
+			<div>
+				<h2>Snapshots</h2>
+				if len(data.Snapshots) == 0 {
+					<p class="text-muted">No snapshots yet. Use "Replan" to create one.</p>
+				} else {
+					<table class="snapshots-table">
+						<thead>
+							<tr>
+								<th>Date</th>
+								<th>Time</th>
+							</tr>
+						</thead>
+						<tbody>
+							for _, snapshot := range data.Snapshots {
+								<tr>
+									<td>
+										<a href={ templ.SafeURL("/api/board/snapshots/" + snapshot.DayDate) }>
+											{ snapshot.DayDate }
+										</a>
+									</td>
+									<td>{ snapshot.CreatedAt.Format("15:04") }</td>
+								</tr>
+							}
+						</tbody>
+					</table>
+				}
+			</div>
+		</div>
+	}
+}
+
+templ ArchivedTaskCard(task *models.Task) {
+	<div class="task-card">
+		<div class="task-card-title">
+			<del>{ task.Title }</del>
+		</div>
+		if task.Description != "" {
+			<div class="task-card-description">{ task.Description }</div>
+		}
+		<div class="task-card-meta">
+			@components.PriorityBadge(task.Priority)
+			if task.Category != "" {
+				@components.CategoryBadge(task.Category)
+			}
+			<span class="badge badge-category">{ task.DayDate }</span>
+		</div>
+	</div>
+}

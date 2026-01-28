@@ -1,0 +1,287 @@
+package pages
+
+import (
+	"github.com/oleghq/taskdog/internal/models"
+	"github.com/oleghq/taskdog/views/components"
+	"github.com/oleghq/taskdog/views/layouts"
+)
+
+type BoardData struct {
+	TasksByStatus map[string][]*models.Task
+	Groups        []*models.GroupWithProgress
+	TasksByGroup  map[string][]*models.Task
+	Scratchpad    *models.Scratchpad
+	ViewMode      string // "flat" or "grouped"
+	DayDate       string
+}
+
+templ BoardPage(data BoardData) {
+	@layouts.Base("Board") {
+		<div class="board-layout">
+			@BoardContent(data)
+
+			<!-- Priorities Sidebar (right side, full height) -->
+			<aside class="priorities-sidebar" id="priorities-sidebar">
+				<div class="sidebar-header">
+					<h3>Priorities</h3>
+					<div class="sidebar-actions">
+						<button
+							class="btn-icon"
+							title="Edit priorities"
+							hx-get="/fragments/board/priorities-edit"
+							hx-target="#priorities-modal-content"
+							hx-swap="innerHTML"
+							_="on click send openModal to #priorities-modal"
+						>
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+								<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+								<path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+							</svg>
+						</button>
+						<button
+							class="btn-icon js-sidebar-toggle"
+							title="Collapse sidebar"
+							type="button"
+						>
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+								<polyline points="13 17 18 12 13 7"></polyline>
+								<polyline points="6 17 11 12 6 7"></polyline>
+							</svg>
+						</button>
+					</div>
+				</div>
+				<div class="sidebar-content">
+					if data.Scratchpad != nil && data.Scratchpad.Content != "" {
+						<div class="markdown-preview" id="priorities-content" data-content={ data.Scratchpad.Content }>
+							<!-- Rendered by JS -->
+						</div>
+					} else {
+						<div class="empty-priorities">
+							<p>No priorities set for today.</p>
+							<button
+								class="btn-outline"
+								hx-get="/fragments/board/priorities-edit"
+								hx-target="#priorities-modal-content"
+								hx-swap="innerHTML"
+								_="on click send openModal to #priorities-modal"
+							>
+								Add Priorities
+							</button>
+						</div>
+					}
+				</div>
+				if data.Scratchpad != nil {
+					<div class="sidebar-footer">
+						if data.Scratchpad.UpdatedBy == models.UpdatedByAI {
+							<small class="text-muted">Updated by AI</small>
+						}
+					</div>
+				}
+			</aside>
+		</div>
+
+		@TaskModal()
+		@PrioritiesModal()
+		@ExportModal()
+		@GroupModal()
+	}
+}
+
+templ BoardContent(data BoardData) {
+	<div class="board-content">
+		@components.StatsGrid(components.StatsData{TasksByStatus: data.TasksByStatus})
+
+		<div class="board-header">
+			<hgroup>
+				<h1>Today's Board</h1>
+				<p>{ data.DayDate }</p>
+			</hgroup>
+			<div class="board-actions">
+				<button
+					class="btn-icon js-sidebar-toggle"
+					title="Toggle sidebar"
+					type="button"
+				>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+						<line x1="15" y1="3" x2="15" y2="21"></line>
+					</svg>
+				</button>
+				<button
+					class="btn-outline"
+					hx-get="/fragments/groups/new"
+					hx-target="#group-modal-content"
+					hx-swap="innerHTML"
+					_="on click send openModal to #group-modal"
+				>
+					New Group
+				</button>
+				<div class="view-toggle">
+					<a href="/?view=flat" class={ templ.KV("active", data.ViewMode == "flat") }>
+						Flat
+					</a>
+					<a href="/?view=grouped" class={ templ.KV("active", data.ViewMode == "grouped") }>
+						Grouped
+					</a>
+				</div>
+			</div>
+		</div>
+
+		<div class="board-kanban">
+			if data.ViewMode == "grouped" {
+				@GroupedView(data)
+			} else {
+				@FlatView(data)
+			}
+		</div>
+	</div>
+}
+
+templ BoardFragment(data BoardData) {
+	@BoardContent(data)
+}
+
+templ FlatView(data BoardData) {
+	<div class="pipeline-board">
+		for _, status := range models.AllStatuses() {
+			@components.KanbanColumn(components.ColumnData{
+				Status: status,
+				Title:  components.StatusTitle(status),
+				Tasks:  data.TasksByStatus[status],
+			})
+		}
+	</div>
+}
+
+templ GroupedView(data BoardData) {
+	for _, group := range data.Groups {
+		@components.GroupSwimlane(group, data.TasksByGroup[group.ID.Hex()])
+	}
+	if ungrouped := getUngroupedTasks(data.TasksByStatus); len(ungrouped) > 0 {
+		@components.UngroupedSwimlane(ungrouped)
+	}
+}
+
+func getUngroupedTasks(tasksByStatus map[string][]*models.Task) []*models.Task {
+	var ungrouped []*models.Task
+	for _, tasks := range tasksByStatus {
+		for _, t := range tasks {
+			if t.GroupID == nil {
+				ungrouped = append(ungrouped, t)
+			}
+		}
+	}
+	return ungrouped
+}
+
+templ TaskModal() {
+	<dialog id="task-modal" _="on openModal call me.showModal() on click if event.target === me call me.close()">
+		<article id="task-modal-content" _="on htmx:afterSwap send openModal to #task-modal">
+			<!-- Task edit form loads here -->
+		</article>
+	</dialog>
+}
+
+templ PrioritiesModal() {
+	<dialog id="priorities-modal" class="wide-modal" _="on openModal call me.showModal() on click if event.target === me call me.close()">
+		<article id="priorities-modal-content" _="on htmx:afterSwap send openModal to #priorities-modal">
+			<!-- Priorities edit form loads here -->
+		</article>
+	</dialog>
+}
+
+templ ExportModal() {
+	<dialog id="export-modal" class="wide-modal" _="on openModal call me.showModal() on click if event.target === me call me.close()">
+		<article id="export-modal-content" _="on htmx:afterSwap send openModal to #export-modal">
+			<!-- Export preview loads here -->
+		</article>
+	</dialog>
+}
+
+templ GroupModal() {
+	<dialog id="group-modal" _="on openModal call me.showModal() on click if event.target === me call me.close()">
+		<article id="group-modal-content" _="on htmx:afterSwap send openModal to #group-modal">
+			<!-- Group create form loads here -->
+		</article>
+	</dialog>
+}
+
+templ GroupCreateModal() {
+	<header>
+		<h3>New Group</h3>
+		<form method="dialog">
+			<button type="submit" class="outline">&times;</button>
+		</form>
+	</header>
+
+	<form
+		hx-post="/api/groups"
+		hx-swap="none"
+		_="on htmx:afterRequest if event.detail.successful call #group-modal.close() then trigger refreshBoard on body"
+	>
+		<label>
+			Title
+			<input type="text" name="title" placeholder="e.g., Project Alpha" required autofocus/>
+		</label>
+
+		<footer class="grid">
+			<form method="dialog">
+				<button type="submit" class="outline">Cancel</button>
+			</form>
+			<button type="submit">Create</button>
+		</footer>
+	</form>
+}
+
+templ PrioritiesEditModal(scratchpad *models.Scratchpad) {
+	<header>
+		<h3>Edit Priorities</h3>
+		<form method="dialog">
+			<button type="submit" class="outline">&times;</button>
+		</form>
+	</header>
+
+	<form
+		hx-put="/api/board/scratchpad"
+		hx-swap="none"
+		_="on htmx:afterRequest if event.detail.successful call #priorities-modal.close() then trigger refreshBoard on body"
+	>
+		<label>
+			Priorities & Notes (Markdown)
+			<textarea
+				name="content"
+				rows="15"
+				placeholder="Write your priorities for today...&#10;&#10;## Top Priority&#10;- [ ] Important task&#10;&#10;## Notes&#10;- Meeting at 2pm"
+			>{ scratchpad.Content }</textarea>
+		</label>
+		<input type="hidden" name="updatedBy" value="user"/>
+
+		<footer class="grid">
+			<form method="dialog">
+				<button type="submit" class="outline">Cancel</button>
+			</form>
+			<button type="submit">Save</button>
+		</footer>
+	</form>
+}
+
+templ ExportPreviewModal(markdown string, dayDate string) {
+	<header>
+		<h3>Export Preview - { dayDate }</h3>
+		<form method="dialog">
+			<button type="submit" class="outline">&times;</button>
+		</form>
+	</header>
+
+	<div class="export-preview-content">
+		<div class="markdown-preview" id="export-content" data-content={ markdown }>
+			<!-- Rendered by JS -->
+		</div>
+	</div>
+
+	<footer>
+		<form method="dialog">
+			<button type="submit" class="outline">Close</button>
+		</form>
+	</footer>
+}
