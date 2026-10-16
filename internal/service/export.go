@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/oleghq/taskdog/internal/models"
+	"github.com/nexo-tech/taskdog/internal/models"
 )
 
 // GenerateMarkdown creates a markdown export of the current board state

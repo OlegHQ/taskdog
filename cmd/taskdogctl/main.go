@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"github.com/oleghq/taskdog/internal/taskdogctl/cli"
+	"github.com/nexo-tech/taskdog/internal/taskdogctl/cli"
 )
 
 func main() {

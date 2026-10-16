@@ -7,8 +7,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/oleghq/taskdog/internal/models"
-	"github.com/oleghq/taskdog/internal/repo"
+	"github.com/nexo-tech/taskdog/internal/models"
+	"github.com/nexo-tech/taskdog/internal/repo"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 

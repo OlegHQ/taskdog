@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/oleghq/taskdog/internal/auth"
-	"github.com/oleghq/taskdog/internal/db"
-	"github.com/oleghq/taskdog/internal/handlers"
-	"github.com/oleghq/taskdog/internal/mcp"
-	"github.com/oleghq/taskdog/internal/repo"
-	"github.com/oleghq/taskdog/internal/service"
+	"github.com/nexo-tech/taskdog/internal/auth"
+	"github.com/nexo-tech/taskdog/internal/db"
+	"github.com/nexo-tech/taskdog/internal/handlers"
+	"github.com/nexo-tech/taskdog/internal/mcp"
+	"github.com/nexo-tech/taskdog/internal/repo"
+	"github.com/nexo-tech/taskdog/internal/service"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 

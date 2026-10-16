@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/oleghq/taskdog/internal/models"
-	"github.com/oleghq/taskdog/internal/repo"
-	"github.com/oleghq/taskdog/internal/service"
-	"github.com/oleghq/taskdog/views/pages"
+	"github.com/nexo-tech/taskdog/internal/models"
+	"github.com/nexo-tech/taskdog/internal/repo"
+	"github.com/nexo-tech/taskdog/internal/service"
+	"github.com/nexo-tech/taskdog/views/pages"
 )
 
 type PageHandlers struct {

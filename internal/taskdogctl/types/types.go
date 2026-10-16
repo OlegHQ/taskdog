@@ -1,7 +1,7 @@
 package types
 
 import (
-	"github.com/oleghq/taskdog/internal/models"
+	"github.com/nexo-tech/taskdog/internal/models"
 )
 
 type BoardSummary struct {

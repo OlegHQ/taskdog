@@ -4,7 +4,7 @@ package auth
 import (
 	"context"
 
-	"github.com/oleghq/taskdog/internal/orgctx"
+	"github.com/nexo-tech/taskdog/internal/orgctx"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 

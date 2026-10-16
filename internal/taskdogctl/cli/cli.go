@@ -12,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/oleghq/taskdog/internal/models"
-	"github.com/oleghq/taskdog/internal/taskdogctl/config"
-	"github.com/oleghq/taskdog/internal/taskdogctl/cred"
-	"github.com/oleghq/taskdog/internal/taskdogctl/mcp"
-	"github.com/oleghq/taskdog/internal/taskdogctl/output"
-	"github.com/oleghq/taskdog/internal/taskdogctl/types"
+	"github.com/nexo-tech/taskdog/internal/models"
+	"github.com/nexo-tech/taskdog/internal/taskdogctl/config"
+	"github.com/nexo-tech/taskdog/internal/taskdogctl/cred"
+	"github.com/nexo-tech/taskdog/internal/taskdogctl/mcp"
+	"github.com/nexo-tech/taskdog/internal/taskdogctl/output"
+	"github.com/nexo-tech/taskdog/internal/taskdogctl/types"
 )
 
 type globalOptions struct {

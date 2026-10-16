@@ -4,10 +4,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/oleghq/taskdog/internal/auth"
-	"github.com/oleghq/taskdog/internal/models"
-	"github.com/oleghq/taskdog/internal/repo"
-	"github.com/oleghq/taskdog/views/pages"
+	"github.com/nexo-tech/taskdog/internal/auth"
+	"github.com/nexo-tech/taskdog/internal/models"
+	"github.com/nexo-tech/taskdog/internal/repo"
+	"github.com/nexo-tech/taskdog/views/pages"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 

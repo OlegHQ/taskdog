@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/oleghq/taskdog/internal/models"
-	"github.com/oleghq/taskdog/internal/repo"
+	"github.com/nexo-tech/taskdog/internal/models"
+	"github.com/nexo-tech/taskdog/internal/repo"
 )
 
 // BoardService handles board-level operations like replan

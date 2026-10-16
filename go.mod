@@ -1,4 +1,4 @@
-module github.com/oleghq/taskdog
+module github.com/nexo-tech/taskdog
 
 go 1.25.5
 

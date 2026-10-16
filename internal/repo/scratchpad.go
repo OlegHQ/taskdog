@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/oleghq/taskdog/internal/models"
-	"github.com/oleghq/taskdog/internal/orgctx"
+	"github.com/nexo-tech/taskdog/internal/models"
+	"github.com/nexo-tech/taskdog/internal/orgctx"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"

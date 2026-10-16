@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/oleghq/taskdog/internal/models"
+	"github.com/nexo-tech/taskdog/internal/models"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
